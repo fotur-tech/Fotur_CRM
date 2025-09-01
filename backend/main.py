@@ -205,7 +205,7 @@ def export_sql(db: Session = Depends(get_db)):
     clients = db.query(Client).all()
     output = io.StringIO()
 
-    # Создаём таблицу
+    # Создаём таблицу на клиентов
     output.write("""CREATE TABLE IF NOT EXISTS clients (
                                                            id INTEGER PRIMARY KEY,
                                                            name TEXT NOT NULL,
@@ -240,6 +240,27 @@ def export_sql(db: Session = Depends(get_db)):
             c.created_at.isoformat() if c.created_at else ""
         )
         output.write(f"INSERT INTO clients VALUES ({', '.join([f'\"{v}\"' if isinstance(v, str) else str(v) for v in values])});\n")
+
+        # ------------------ Таблица logs ------------------
+        logs = db.query(Log).all()
+        output.write("""
+                     CREATE TABLE IF NOT EXISTS logs (
+                                                         id INTEGER PRIMARY KEY,
+                                                         action TEXT NOT NULL,
+                                                         client_id INTEGER,
+                                                         timestamp TEXT
+                     );\n\n""")
+
+        for l in logs:
+            values = (
+                l.id,
+                l.action.replace("'", "''") if l.action else "",
+                l.client_id if l.client_id else "NULL",
+                l.timestamp.isoformat() if l.timestamp else ""
+            )
+            output.write(f"INSERT INTO logs VALUES ({', '.join([f'\"{v}\"' if isinstance(v, str) else str(v) for v in values])});\n")
+
+        output.write("\n")
 
     output.seek(0)
     headers = {"Content-Disposition": "attachment; filename=crm_dump.sql"}

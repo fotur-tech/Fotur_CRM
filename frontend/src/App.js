@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from "react";
 import "./App.css";
 
+const API_BASE = process.env.REACT_APP_API_BASE || "https://fotur-crm.onrender.com";
+
 function App() {
   const [clients, setClients] = useState([]);
-  const [searchPhone, setSearchPhone] = useState(""); // поле для поиска
-  const [foundClient, setFoundClient] = useState(null); // найденный клиент
-  const [sortOrder, setSortOrder] = useState("asc"); // asc | desc
+  const [searchPhone, setSearchPhone] = useState("");
+  const [foundClient, setFoundClient] = useState(null);
+  const [sortOrder, setSortOrder] = useState("asc");
   const [statusFilter, setStatusFilter] = useState("all");
 
   const [newClient, setNewClient] = useState({
@@ -27,26 +29,62 @@ function App() {
     loadClients();
   }, []);
 
-  const loadClients = () => {
-    fetch("https://fotur-crm.onrender.com/clients")
-      .then((res) => res.json())
-      .then((data) => setClients(data));
+  // Универсальная проверка ответа
+  async function parseResponse(res) {
+    const text = await res.text();
+    try {
+      return text ? JSON.parse(text) : null;
+    } catch {
+      return text;
+    }
+  }
+
+  const loadClients = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/clients`);
+      if (!res.ok) {
+        const err = await parseResponse(res);
+        throw new Error(err.detail || "Ошибка загрузки клиентов");
+      }
+      const data = await res.json();
+      setClients(data);
+    } catch (err) {
+      console.error("Ошибка загрузки клиентов:", err);
+      alert("Ошибка загрузки клиентов. Посмотри в консоль.");
+    }
   };
 
- // 🔹 Проверка по номеру
-  const handleSearchPhone = () => {
-    if (!searchPhone) return;
-    fetch(`https://fotur-crm.onrender.com/check/${searchPhone}`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.exists) {
-        setFoundClient(data.client); // здесь сохраняем именно объект client
-        } else {
+  // Нормализация телефона: оставляем только цифры и + если есть
+  const normalizePhone = (phone) => {
+    if (!phone) return "";
+    return phone.replace(/[^\d+]/g, "");
+  };
+
+  // 🔹 Проверка по номеру
+  const handleSearchPhone = async () => {
+    if (!searchPhone.trim()) {
+      alert("Введите телефон для поиска");
+      return;
+    }
+    const phone = normalizePhone(searchPhone);
+    try {
+      const res = await fetch(`${API_BASE}/check/${encodeURIComponent(phone)}`);
+      if (!res.ok) {
+        const err = await parseResponse(res);
+        throw new Error(err.detail || "Ошибка проверки номера");
+      }
+      const data = await res.json();
+      if (data.exists) {
+        setFoundClient(data.client);
+      } else {
         setFoundClient(null);
         alert("Клиент с таким номером не найден. Можно добавить новый.");
-        setNewClient(prev => ({ ...prev, phone: searchPhone }));
-        }
-      });
+        setNewClient(prev => ({ ...prev, phone }));
+      }
+    } catch (err) {
+      console.error("Ошибка проверки номера:", err);
+      alert(err.message || "Ошибка проверки номера");
+    }
   };
 
   const handleChange = (e) => {
@@ -58,74 +96,105 @@ function App() {
     }
   };
 
-  const handleDelete = (id) => {
-  if (!window.confirm("Точно удалить клиента?")) return;
+  const handleDelete = async (id) => {
+    if (!window.confirm("Точно удалить клиента?")) return;
+    try {
+      const res = await fetch(`${API_BASE}/clients/${id}`, { method: "DELETE" });
+      if (!res.ok) {
+        const err = await parseResponse(res);
+        throw new Error(err.detail || "Ошибка при удалении");
+      }
+      await loadClients();
+    } catch (err) {
+      console.error("Ошибка удаления клиента:", err);
+      alert(err.message || "Не удалось удалить клиента");
+    }
+  };
 
-  fetch(`https://fotur-crm.onrender.com/clients/${id}`, {
-    method: "DELETE",
-  })
-    .then((res) => {
-      if (!res.ok) throw new Error("Ошибка при удалении");
-      return res.json();
-    })
-    .then(() => loadClients()); // обновляем список
-};
+  const handleAddClient = async () => {
+    // Простая валидация
+    if (!newClient.phone || !newClient.phone.trim()) {
+      alert("Телефон обязателен");
+      return;
+    }
+    const payload = { ...newClient, phone: normalizePhone(newClient.phone) };
 
-  const handleAddClient = () => {
-    fetch("https://fotur-crm.onrender.com/clients", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(newClient),
-    })
-      .then((res) => res.json())
-      .then(() => {
-        loadClients();
-        setNewClient({
-          name: "",
-          phone: "",
-          email: "",
-          telegram: "",
-          contact_person: "",
-          type: "",
-          niche: "",
-          source: "",
-          link: "",
-          comment: "",
-          status: "новый"
-        });
+    try {
+      const res = await fetch(`${API_BASE}/clients`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
       });
+      if (!res.ok) {
+        const err = await parseResponse(res);
+        throw new Error(err.detail || "Ошибка при добавлении клиента");
+      }
+      await loadClients();
+      setNewClient({
+        name: "",
+        phone: "",
+        email: "",
+        telegram: "",
+        contact_person: "",
+        type: "",
+        niche: "",
+        source: "",
+        link: "",
+        comment: "",
+        status: "новый"
+      });
+      alert("Клиент добавлен");
+    } catch (err) {
+      console.error("Ошибка добавления клиента:", err);
+      alert(err.message || "Не удалось добавить клиента");
+    }
   };
 
   const handleEditClient = (client) => {
-    setEditingClient(client);
+    setEditingClient({ ...client }); // делаем копию
   };
 
-  const handleSaveEdit = () => {
-    fetch(`https://fotur-crm.onrender.com/clients/${editingClient.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(editingClient),
-      mode: "cors"
-    })
-      .then((res) => res.json())
-      .then(() => {
-        setEditingClient(null);
-        loadClients();
+  const handleSaveEdit = async () => {
+    if (!editingClient) return;
+    const payload = { ...editingClient, phone: normalizePhone(editingClient.phone) };
+    try {
+      const res = await fetch(`${API_BASE}/clients/${editingClient.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
       });
+      if (!res.ok) {
+        const err = await parseResponse(res);
+        throw new Error(err.detail || "Ошибка при сохранении");
+      }
+      setEditingClient(null);
+      await loadClients();
+      alert("Изменения сохранены");
+    } catch (err) {
+      console.error("Ошибка при сохранении:", err);
+      alert(err.message || "Не удалось сохранить изменения");
+    }
   };
 
-  const handleStatusChange = (id, status) => {
+  const handleStatusChange = async (id, status) => {
     const client = clients.find(c => c.id === id);
     if (!client) return;
-
     const updatedClient = { ...client, status };
-    fetch(`https://fotur-crm.onrender.com/clients/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(updatedClient),
-    })
-      .then(res => res.json())
-      .then(() => loadClients());
+    try {
+      const res = await fetch(`${API_BASE}/clients/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updatedClient),
+      });
+      if (!res.ok) {
+        const err = await parseResponse(res);
+        throw new Error(err.detail || "Ошибка изменения статуса");
+      }
+      await loadClients();
+    } catch (err) {
+      console.error("Ошибка изменения статуса:", err);
+      alert(err.message || "Не удалось изменить статус");
+    }
   };
 
   // сортировка и фильтрация

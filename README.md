@@ -1,70 +1,159 @@
-# Getting Started with Create React App
+# CRM система (React + FastAPI + SQLite)
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Простая CRM-система для хранения базы клиентов с возможностью:
+- добавления, редактирования и удаления клиентов,
+- поиска по номеру телефона,
+- смены статуса клиента,
+- экспорта базы в Excel,
+- логирования действий.
 
-## Available Scripts
+## Стек:
 
-In the project directory, you can run:
+**Backend**: Python 3.10+, FastAPI, SQLAlchemy, SQLite, OpenPyXL <br>
+**Frontend**: React (create-react-app), CSS (без Tailwind) <br>
+**База**: SQLite (автоматически создаётся при запуске)
 
-### `npm start`
+## 📂 Структура проекта
+```
+crm-project/
+│── backend/
+│   ├── main.py              # Основной файл FastAPI
+│   ├── crm.db               # SQLite база (создаётся автоматически)
+│   └── requirements.txt     # зависимости Python
+│
+│── frontend/
+│   ├── public/
+│   ├── src/
+│   │   ├── App.js           # основной React компонент
+│   │   ├── App.css          # стили
+│   │   └── index.js
+│   └── package.json
+│
+└── README.md
+```
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+## 🚀 Запуск проекта
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+### 1. Клонировать репозиторий
+```
+   git clone https://github.com/username/crm-project.git <br>
+   cd crm-project
+```
 
-### `npm test`
+### 2. Настройка и запуск backend (FastAPI)
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+Перейти в папку *backend*:
+```
+cd backend
+```
+Создать виртуальное окружение и установить зависимости:
+```
+python -m venv venv
+source venv/bin/activate   # Linux/macOS
+venv\Scripts\activate      # Windows
 
-### `npm run build`
+pip install -r requirements.txt
+```
+requirements.txt
+```
+fastapi
+uvicorn
+sqlalchemy
+pydantic
+openpyxl
+```
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+Запуск сервера:
+```
+uvicorn main:app --reload
+```
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+**Backend доступен на:**
+👉 http://127.0.0.1:8000
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+**Swagger документация:**
+👉 http://127.0.0.1:8000/docs
 
-### `npm run eject`
+При первом запуске автоматически создаётся файл базы данных _crm.db_.
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+### 3. Настройка и запуск frontend (React)
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+Перейти в папку frontend:
+```
+cd ../frontend
+```
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+Установить зависимости:
+```
+npm install
+```
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+Запустить dev-сервер:
+```
+npm start
+```
 
-## Learn More
+**Frontend доступен на:**
+👉 http://localhost:3000
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+## 📌 Основные возможности
+🔍 Поиск по номеру
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+- Введите телефон → система проверит наличие в базе.
 
-### Code Splitting
+- Если клиент найден → показывается его имя и данные.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+- Если не найден → сообщение, что можно добавить.
 
-### Analyzing the Bundle Size
+➕ Добавление клиента
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+- Заполните форму (название и телефон обязательны).
 
-### Making a Progressive Web App
+- Если номер уже есть в базе → будет ошибка.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+✏️ Редактирование клиента
 
-### Advanced Configuration
+- Нажмите ✏️ → откроется модальное окно.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+- Можно изменить имя, телефон, email, статус.
 
-### Deployment
+🗑️ Удаление
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+- Нажмите 🗑️ → клиент удаляется из базы.
 
-### `npm run build` fails to minify
+📊 Экспорт в Excel
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+- Нажмите кнопку «Экспорт в Excel» → скачается файл clients.xlsx.
+
+🗄️ База данных
+
+- Используется SQLite (файл crm.db).
+
+- Таблица создаётся автоматически при запуске.
+
+- При желании можно заменить на PostgreSQL (через SQLAlchemy).
+
+📡 API эндпоинты (FastAPI)
+
+- GET /clients → получить список клиентов
+
+- POST /clients → добавить клиента
+
+- PATCH /clients/{id} → обновить клиента
+
+- DELETE /clients/{id} → удалить клиента
+
+- GET /check/{phone} → проверить, есть ли телефон в базе
+
+- GET /export → экспорт в Excel
+
+
+📒 Дальнейшие улучшения
+
+Авторизация пользователей (JWT, роли: админ/менеджер).
+
+Импорт CSV/XLSX файлов в базу.
+
+История действий по каждому клиенту (подробный лог).
+
+Интеграция с Telegram-ботом для работы с базой.

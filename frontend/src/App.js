@@ -28,7 +28,7 @@ function App() {
   }, []);
 
   const loadClients = () => {
-    fetch("http://localhost:8000/clients")
+    fetch("https://fotur-crm.onrender.com/clients")
       .then((res) => res.json())
       .then((data) => setClients(data));
   };
@@ -36,7 +36,7 @@ function App() {
  // 🔹 Проверка по номеру
   const handleSearchPhone = () => {
     if (!searchPhone) return;
-    fetch(`http://localhost:8000/check/${searchPhone}`)
+    fetch(`https://fotur-crm.onrender.com/check/${searchPhone}`)
       .then((res) => res.json())
       .then((data) => {
         if (data.exists) {
@@ -61,7 +61,7 @@ function App() {
   const handleDelete = (id) => {
   if (!window.confirm("Точно удалить клиента?")) return;
 
-  fetch(`http://localhost:8000/clients/${id}`, {
+  fetch(`https://fotur-crm.onrender.com/clients/${id}`, {
     method: "DELETE",
   })
     .then((res) => {
@@ -72,7 +72,7 @@ function App() {
 };
 
   const handleAddClient = () => {
-    fetch("http://localhost:8000/clients", {
+    fetch("https://fotur-crm.onrender.com/clients", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(newClient),
@@ -101,7 +101,7 @@ function App() {
   };
 
   const handleSaveEdit = () => {
-    fetch(`http://localhost:8000/clients/${editingClient.id}`, {
+    fetch(`https://fotur-crm.onrender.com/clients/${editingClient.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(editingClient),
@@ -119,7 +119,7 @@ function App() {
     if (!client) return;
 
     const updatedClient = { ...client, status };
-    fetch(`http://localhost:8000/clients/${id}`, {
+    fetch(`https://fotur-crm.onrender.com/clients/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(updatedClient),

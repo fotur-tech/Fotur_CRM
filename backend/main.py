@@ -21,7 +21,7 @@ app = FastAPI()
 # Разрешим фронту подключаться
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # в продакшне лучше указать конкретный домен
+    allow_origins=["https://fotur-crm.vercel.app"],
     allow_credentials=True,
     allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["*"],

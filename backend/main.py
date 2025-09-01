@@ -2,6 +2,7 @@ from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from sqlalchemy import create_engine, Column, Integer, String, DateTime, Text
+from sqlalchemy import text
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker, Session
 from sqlalchemy.exc import IntegrityError
@@ -200,45 +201,69 @@ def export_clients(db: Session = Depends(get_db)):
 
 # ------------------ EXPORT SQL ------------------
 @app.get("/export/sql")
-def export_sql():
-    """
-    Экспорт всей базы SQLite в .sql
-    """
-    stream = io.BytesIO()
-    try:
-        # Используем sqlite3 для дампа базы
-        result = subprocess.run(
-            ["sqlite3", "crm.db", ".dump"],
-            capture_output=True,
-            text=True,
-            check=True
+def export_sql(db: Session = Depends(get_db)):
+    clients = db.query(Client).all()
+    output = io.StringIO()
+
+    # Создаём таблицу
+    output.write("""CREATE TABLE IF NOT EXISTS clients (
+                                                           id INTEGER PRIMARY KEY,
+                                                           name TEXT NOT NULL,
+                                                           phone TEXT NOT NULL UNIQUE,
+                                                           email TEXT,
+                                                           telegram TEXT,
+                                                           contact_person TEXT,
+                                                           type TEXT,
+                                                           niche TEXT,
+                                                           source TEXT,
+                                                           link TEXT,
+                                                           comment TEXT,
+                                                           status TEXT DEFAULT 'новый',
+                                                           created_at TEXT
+                    );\n\n""")
+
+    # Формируем INSERT
+    for c in clients:
+        values = (
+            c.id,
+            c.name.replace("'", "''") if c.name else "",
+            c.phone.replace("'", "''") if c.phone else "",
+            c.email.replace("'", "''") if c.email else "",
+            c.telegram.replace("'", "''") if c.telegram else "",
+            c.contact_person.replace("'", "''") if c.contact_person else "",
+            c.type.replace("'", "''") if c.type else "",
+            c.niche.replace("'", "''") if c.niche else "",
+            c.source.replace("'", "''") if c.source else "",
+            c.link.replace("'", "''") if c.link else "",
+            c.comment.replace("'", "''") if c.comment else "",
+            c.status,
+            c.created_at.isoformat() if c.created_at else ""
         )
-        stream.write(result.stdout.encode("utf-8"))
-        stream.seek(0)
-        headers = {"Content-Disposition": "attachment; filename=crm_dump.sql"}
-        return StreamingResponse(stream, media_type="application/sql", headers=headers)
-    except subprocess.CalledProcessError as e:
-        raise HTTPException(status_code=500, detail=f"Ошибка экспорта SQL: {e}")
+        output.write(f"INSERT INTO clients VALUES ({', '.join([f'\"{v}\"' if isinstance(v, str) else str(v) for v in values])});\n")
+
+    output.seek(0)
+    headers = {"Content-Disposition": "attachment; filename=crm_dump.sql"}
+    return StreamingResponse(io.BytesIO(output.getvalue().encode("utf-8")),
+                             media_type="application/sql",
+                             headers=headers)
 
 # ------------------ IMPORT SQL ------------------
 @app.post("/import/sql")
-def import_sql(file: UploadFile = File(...)):
-    """
-    Импорт базы из .sql файла
-    """
+def import_sql(file: UploadFile = File(...), db: Session = Depends(get_db)):
     if not file.filename.endswith(".sql"):
         raise HTTPException(status_code=400, detail="Неверный формат файла, нужен .sql")
 
+    content = file.file.read().decode("utf-8")
     try:
-        content = file.file.read().decode("utf-8")
-        with open("crm.db", "w", encoding="utf-8") as f:
-            f.write("")  # Очистка текущей БД
-        process = subprocess.run(
-            ["sqlite3", "crm.db"],
-            input=content,
-            text=True,
-            check=True
-        )
+        # Очистка таблицы перед импортом
+        db.execute(text("DELETE FROM clients"))
+        db.commit()
+        # Разбиваем файл на отдельные SQL-запросы по ;
+        statements = [s.strip() for s in content.split(";") if s.strip()]
+        for stmt in statements:
+            db.execute(text(stmt))
+        db.commit()
         return {"ok": True, "message": "Импорт SQL выполнен"}
     except Exception as e:
+        db.rollback()
         raise HTTPException(status_code=500, detail=f"Ошибка импорта SQL: {e}")

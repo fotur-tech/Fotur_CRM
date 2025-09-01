@@ -278,6 +278,7 @@ def import_sql(file: UploadFile = File(...), db: Session = Depends(get_db)):
     try:
         # Очистка таблицы перед импортом
         db.execute(text("DELETE FROM clients"))
+        db.execute(text("DELETE FROM logs"))
         db.commit()
         # Разбиваем файл на отдельные SQL-запросы по ;
         statements = [s.strip() for s in content.split(";") if s.strip()]

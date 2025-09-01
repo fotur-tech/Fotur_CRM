@@ -10,6 +10,8 @@ from typing import Optional, List
 import datetime
 import io
 import openpyxl
+import subprocess
+from fastapi import UploadFile, File
 
 DATABASE_URL = "sqlite:///./crm.db"
 engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
@@ -195,3 +197,48 @@ def export_clients(db: Session = Depends(get_db)):
     return StreamingResponse(stream,
                              media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                              headers=headers)
+
+# ------------------ EXPORT SQL ------------------
+@app.get("/export/sql")
+def export_sql():
+    """
+    Экспорт всей базы SQLite в .sql
+    """
+    stream = io.BytesIO()
+    try:
+        # Используем sqlite3 для дампа базы
+        result = subprocess.run(
+            ["sqlite3", "crm.db", ".dump"],
+            capture_output=True,
+            text=True,
+            check=True
+        )
+        stream.write(result.stdout.encode("utf-8"))
+        stream.seek(0)
+        headers = {"Content-Disposition": "attachment; filename=crm_dump.sql"}
+        return StreamingResponse(stream, media_type="application/sql", headers=headers)
+    except subprocess.CalledProcessError as e:
+        raise HTTPException(status_code=500, detail=f"Ошибка экспорта SQL: {e}")
+
+# ------------------ IMPORT SQL ------------------
+@app.post("/import/sql")
+def import_sql(file: UploadFile = File(...)):
+    """
+    Импорт базы из .sql файла
+    """
+    if not file.filename.endswith(".sql"):
+        raise HTTPException(status_code=400, detail="Неверный формат файла, нужен .sql")
+
+    try:
+        content = file.file.read().decode("utf-8")
+        with open("crm.db", "w", encoding="utf-8") as f:
+            f.write("")  # Очистка текущей БД
+        process = subprocess.run(
+            ["sqlite3", "crm.db"],
+            input=content,
+            text=True,
+            check=True
+        )
+        return {"ok": True, "message": "Импорт SQL выполнен"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Ошибка импорта SQL: {e}")

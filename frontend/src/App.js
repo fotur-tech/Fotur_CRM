@@ -7,6 +7,7 @@ function App() {
   const [foundClient, setFoundClient] = useState(null); // найденный клиент
   const [sortOrder, setSortOrder] = useState("asc"); // asc | desc
   const [statusFilter, setStatusFilter] = useState("all");
+  const [importFile, setImportFile] = useState(null);
 
   const [newClient, setNewClient] = useState({
     name: "",
@@ -33,7 +34,7 @@ function App() {
       .then((data) => setClients(data));
   };
 
- // 🔹 Проверка по номеру
+ // Проверка по номеру
   const handleSearchPhone = () => {
     if (!searchPhone) return;
     fetch(`https://fotur-crm.onrender.com/check/${searchPhone}`)
@@ -60,7 +61,6 @@ function App() {
 
   const handleDelete = (id) => {
   if (!window.confirm("Точно удалить клиента?")) return;
-
   fetch(`https://fotur-crm.onrender.com/clients/${id}`, {
     method: "DELETE",
   })
@@ -128,6 +128,28 @@ function App() {
       .then(() => loadClients());
   };
 
+  // ------------------ Экспорт и импорт ------------------
+  const downloadFile = (url, filename) => {
+    fetch(url).then(res => res.blob()).then(blob => {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = filename;
+      link.click();
+    });
+  };
+
+  const handleImportSQL = () => {
+    if (!importFile) return alert("Выберите файл SQL для импорта");
+    const formData = new FormData();
+    formData.append("file", importFile);
+    fetch("https://fotur-crm.onrender.com/import/sql", { method: "POST", body: formData })
+        .then(res => res.json())
+        .then(() => {
+          alert("Импорт выполнен");
+          loadClients();
+        });
+  };
+
   // сортировка и фильтрация
   const filteredClients = [...clients]
     .filter((c) => (statusFilter === "all" ? true : c.status === statusFilter))
@@ -139,7 +161,7 @@ function App() {
     <div className="container">
       <h1>CRM система</h1>
 
-      {/* 🔹 Поиск по номеру */}
+      {/* Поиск по номеру */}
       <div className="form">
         <h3>Проверка номера</h3>
         <input
@@ -220,6 +242,15 @@ function App() {
           <button onClick={() => setEditingClient(null)}>Отмена</button>
         </div>
       )}
+
+      {/* Экспорт / Импорт */}
+      <div className="form">
+        <h3>Экспорт / Импорт</h3>
+        <button onClick={() => downloadFile("https://fotur-crm.onrender.com/export", "clients.xlsx")}>Экспорт Excel</button>
+        <button onClick={() => downloadFile("https://fotur-crm.onrender.com/export/sql", "crm_dump.sql")}>Экспорт SQL</button>
+        <input type="file" accept=".sql" onChange={(e) => setImportFile(e.target.files[0])} />
+        <button onClick={handleImportSQL}>Импорт SQL</button>
+      </div>
 
       {/* Панель фильтров */}
       <div style={{ marginBottom: "15px" }}>

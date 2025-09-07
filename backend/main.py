@@ -15,7 +15,7 @@ import openpyxl
 import subprocess
 from fastapi import UploadFile, File
 
-DATABASE_URL = "postgresql://postgres:[YOUR-PASSWORD]@db.ozrhxjlraybhojodfstr.supabase.co:5432/postgres"
+DATABASE_URL = "postgresql://postgres:1Million$!@db.ozrhxjlraybhojodfstr.supabase.co:5432/postgres"
 engine = create_engine(DATABASE_URL)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 Base = declarative_base()

@@ -1,5 +1,6 @@
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi import Header
 from fastapi.responses import StreamingResponse
 from sqlalchemy import create_engine, Column, Integer, String, DateTime, Text
 from sqlalchemy import text
@@ -14,8 +15,8 @@ import openpyxl
 import subprocess
 from fastapi import UploadFile, File
 
-DATABASE_URL = "sqlite:///./crm.db"
-engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
+DATABASE_URL = "postgresql://postgres:[YOUR-PASSWORD]@db.ozrhxjlraybhojodfstr.supabase.co:5432/postgres"
+engine = create_engine(DATABASE_URL)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 Base = declarative_base()
 
@@ -112,6 +113,15 @@ def add_log(db: Session, action: str, client_id: Optional[int] = None):
     log = Log(action=action, client_id=client_id)
     db.add(log)
     db.commit()
+
+def sql_quote(v):
+    if v is None or v == "":
+        return "NULL"
+    if isinstance(v, (int, float)):
+        return str(v)
+    # строка: экранируем одинарные кавычки
+    s = str(v).replace("'", "''")
+    return f"'{s}'"
 
 # ------------------ ROUTES ------------------
 @app.get("/clients", response_model=List[ClientOut])

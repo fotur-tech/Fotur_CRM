@@ -57,6 +57,22 @@ h1 {
   background: #0056b3;
 }
 
+.table-container {
+  max-width: 1000px; /* ограничение ширины окна */
+  margin: 20px auto; /* центрируем по горизонтали */
+  overflow-x: auto;  /* горизонтальная прокрутка, если таблица шире контейнера */
+  border: 1px solid #ccc; /* граница для "окна" */
+  padding: 10px;
+  border-radius: 8px;
+  background-color: #f9f9f9; /* светлый фон для окна */
+}
+
+th, td {
+  border: 1px solid #ccc;
+  padding: 8px;
+  text-align: left;
+}
+
 /* Таблица */
 table {
   width: 100%;

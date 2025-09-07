@@ -278,60 +278,62 @@ function App() {
       </div>
 
       {/* Таблица клиентов */}
-      <table>
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Название</th>
-            <th>Телефон</th>
-            <th>Email</th>
-            <th>Telegram</th>
-            <th>Контактное лицо</th>
-            <th>Тип</th>
-            <th>Ниша</th>
-            <th>Источник</th>
-            <th>Ссылка</th>
-            <th>Комментарий</th>
-            <th>Статус</th>
-            <th>Действия</th>
-          </tr>
-        </thead>
-        <tbody>
-          {filteredClients.map((c) => (
-            <tr key={c.id}>
-              <td>{c.id}</td>
-              <td>{c.name}</td>
-              <td>{c.phone}</td>
-              <td>{c.email}</td>
-              <td>{c.telegram}</td>
-              <td>{c.contact_person}</td>
-              <td>{c.type}</td>
-              <td>{c.niche}</td>
-              <td>{c.source}</td>
-              <td>{c.link}</td>
-              <td>{c.comment}</td>
-              <td>
-                <select
-                  value={c.status}
-                  onChange={(e) => handleStatusChange(c.id, e.target.value)}
-                >
-                  <option value="новый">Новый</option>
-                  <option value="прозвонен">Прозвонен</option>
-                  <option value="переговоры">Переговоры</option>
-                  <option value="в работе">В работе</option>
-                  <option value="завершён">Завершён</option>
-                  <option value="постобслуживание">Постобслуживание</option>
-                  <option value="отказ">Отказ</option>
-                </select>
-              </td>
-              <td>
-                <button className="edit" onClick={() => handleEditClient(c)}>Редактировать</button>
-                <button className="delete" onClick={() => handleDelete(c.id)}>Удалить</button>
-              </td>
+      <div className="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Название</th>
+              <th>Телефон</th>
+              <th>Email</th>
+              <th>Telegram</th>
+              <th>Контактное лицо</th>
+              <th>Тип</th>
+              <th>Ниша</th>
+              <th>Источник</th>
+              <th>Ссылка</th>
+              <th>Комментарий</th>
+              <th>Статус</th>
+              <th>Действия</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {filteredClients.map((c) => (
+              <tr key={c.id}>
+                <td>{c.id}</td>
+                <td>{c.name}</td>
+                <td>{c.phone}</td>
+                <td>{c.email}</td>
+                <td>{c.telegram}</td>
+                <td>{c.contact_person}</td>
+                <td>{c.type}</td>
+                <td>{c.niche}</td>
+                <td>{c.source}</td>
+                <td>{c.link}</td>
+                <td>{c.comment}</td>
+                <td>
+                  <select
+                    value={c.status}
+                    onChange={(e) => handleStatusChange(c.id, e.target.value)}
+                  >
+                    <option value="новый">Новый</option>
+                    <option value="прозвонен">Прозвонен</option>
+                    <option value="переговоры">Переговоры</option>
+                    <option value="в работе">В работе</option>
+                    <option value="завершён">Завершён</option>
+                    <option value="постобслуживание">Постобслуживание</option>
+                    <option value="отказ">Отказ</option>
+                  </select>
+                </td>
+                <td>
+                  <button className="edit" onClick={() => handleEditClient(c)}>Редактировать</button>
+                  <button className="delete" onClick={() => handleDelete(c.id)}>Удалить</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

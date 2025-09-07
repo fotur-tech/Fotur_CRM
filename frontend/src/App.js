@@ -94,6 +94,8 @@ function Login() {
       const me = await meRes.json();
       setUser(me);
 
+      window.location.reload();
+
     } catch (err) {
       console.error(err);
       alert("Ошибка при логине");
@@ -444,7 +446,7 @@ function AppInner() {
                   <td>{c.type}</td>
                   <td>{c.niche}</td>
                   <td>{c.source}</td>
-                  <td>{c.link}</td>
+                  <td><a href={c.link}>{c.link}</a></td>
                   <td>{c.comment}</td>
                   <td>
                     <select value={c.status} onChange={(e) => handleStatusChange(c.id, e.target.value)}>

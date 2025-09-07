@@ -15,7 +15,7 @@ import openpyxl
 import subprocess
 from fastapi import UploadFile, File
 
-DATABASE_URL = "postgresql://postgres:KolyaAlderkin@db.krvkpmwcigjkbucryvis.supabase.co:5432/postgres"
+DATABASE_URL = "postgresql://neondb_owner:npg_ftBHYK5QDG1V@ep-still-shadow-agr02l70-pooler.c-2.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
 engine = create_engine(DATABASE_URL)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 Base = declarative_base()

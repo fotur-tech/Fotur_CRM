@@ -4,4 +4,4 @@ sqlalchemy
 pydantic
 openpyxl
 python-multipart
-sycopg2-binary
+psycopg2-binary

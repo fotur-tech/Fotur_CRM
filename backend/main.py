@@ -208,7 +208,7 @@ def read_me(current_user: dict = Depends(get_current_user)):
 
 # ------------------ ROUTES ------------------
 @app.get("/clients", response_model=List[ClientOut])
-def get_clients(skip: int = 0, limit: int = 50, current_user: dict = Depends(get_current_user()),db: Session = Depends(get_db)):
+def get_clients(skip: int = 0, limit: int = 50, current_user: dict = Depends(get_current_user),db: Session = Depends(get_db)):
     return db.query(Client).offset(skip).limit(limit).all()
 
 @app.post("/clients", response_model=ClientOut)

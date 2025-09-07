@@ -112,6 +112,7 @@ class LogOut(BaseModel):
     id: int
     action: str
     client_id: Optional[int]
+    username: Optional[str] = None
     timestamp: datetime.datetime
     class Config:
         orm_mode = True
@@ -207,11 +208,11 @@ def read_me(current_user: dict = Depends(get_current_user)):
 
 # ------------------ ROUTES ------------------
 @app.get("/clients", response_model=List[ClientOut])
-def get_clients(skip: int = 0, limit: int = 50, db: Session = Depends(get_db)):
+def get_clients(skip: int = 0, limit: int = 50, current_user: dict = Depends(get_current_user()),db: Session = Depends(get_db)):
     return db.query(Client).offset(skip).limit(limit).all()
 
 @app.post("/clients", response_model=ClientOut)
-def create_client(client: ClientCreate, db: Session = Depends(get_db)):
+def create_client(client: ClientCreate, db: Session = Depends(get_db), current_user: dict = Depends(require_role(["editor", "admin"]))):
     new_client = Client(**client.dict())
     db.add(new_client)
     try:
@@ -220,11 +221,11 @@ def create_client(client: ClientCreate, db: Session = Depends(get_db)):
         db.rollback()
         raise HTTPException(status_code=400, detail="Клиент с таким номером уже существует")
     db.refresh(new_client)
-    add_log(db, "Добавлен клиент", new_client.id)
+    add_log(db, "Добавлен клиент", new_client.id, username=current_user["username"])
     return new_client
 
 @app.patch("/clients/{client_id}", response_model=ClientOut)
-def update_client(client_id: int, client: ClientUpdate, db: Session = Depends(get_db)):
+def update_client(client_id: int, client: ClientUpdate, db: Session = Depends(get_db), current_user: dict = Depends(require_role(["editor", "admin"]))):
     db_client = db.query(Client).filter(Client.id == client_id).first()
     if not db_client:
         raise HTTPException(status_code=404, detail="Клиент не найден")
@@ -232,21 +233,21 @@ def update_client(client_id: int, client: ClientUpdate, db: Session = Depends(ge
         setattr(db_client, field, value)
     db.commit()
     db.refresh(db_client)
-    add_log(db, "Обновлён клиент", db_client.id)
+    add_log(db, "Обновлён клиент", db_client.id, username=current_user.get("username"))
     return db_client
 
 @app.delete("/clients/{client_id}")
-def delete_client(client_id: int, db: Session = Depends(get_db)):
+def delete_client(client_id: int, db: Session = Depends(get_db), current_user: dict = Depends(require_role(["admin"]))):
     db_client = db.query(Client).filter(Client.id == client_id).first()
     if not db_client:
         raise HTTPException(status_code=404, detail="Клиент не найден")
     db.delete(db_client)
     db.commit()
-    add_log(db, "Удалён клиент", client_id)
+    add_log(db, "Удалён клиент", client_id, username=current_user.get("username"))
     return {"ok": True}
 
 @app.get("/check/{phone}")
-def check_phone(phone: str, db: Session = Depends(get_db)):
+def check_phone(phone: str, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     client = db.query(Client).filter(Client.phone == phone).first()
     if client:
         return {
@@ -270,11 +271,11 @@ def check_phone(phone: str, db: Session = Depends(get_db)):
     return {"exists": False}
 
 @app.get("/logs", response_model=List[LogOut])
-def get_logs(db: Session = Depends(get_db)):
+def get_logs(db: Session = Depends(get_db), current_user: dict = Depends(require_role(["admin"]))):
     return db.query(Log).order_by(Log.timestamp.desc()).limit(100).all()
 
 @app.get("/export")
-def export_clients(db: Session = Depends(get_db)):
+def export_clients(db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     clients = db.query(Client).all()
     wb = openpyxl.Workbook()
     ws = wb.active
@@ -293,7 +294,7 @@ def export_clients(db: Session = Depends(get_db)):
 
 # ------------------ EXPORT SQL ------------------
 @app.get("/export/sql")
-def export_sql(db: Session = Depends(get_db)):
+def export_sql(db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     clients = db.query(Client).all()
     output = io.StringIO()
 
@@ -362,7 +363,7 @@ def export_sql(db: Session = Depends(get_db)):
 
 # ------------------ IMPORT SQL ------------------
 @app.post("/import/sql")
-def import_sql(file: UploadFile = File(...), db: Session = Depends(get_db)):
+def import_sql(file: UploadFile = File(...), db: Session = Depends(get_db), current_user: dict = Depends(require_role(["admin"]))):
     if not file.filename.endswith(".sql"):
         raise HTTPException(status_code=400, detail="Неверный формат файла, нужен .sql")
 

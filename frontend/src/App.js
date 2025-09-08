@@ -123,6 +123,7 @@ function AppInner() {
   const [sortOrder, setSortOrder] = useState("asc");
   const [statusFilter, setStatusFilter] = useState("all");
   const [importFile, setImportFile] = useState(null);
+  const [showAddForm, setShowAddForm] = useState(false);
 
   const [newClient, setNewClient] = useState({
     name: "",
@@ -322,10 +323,17 @@ function AppInner() {
               <p><b>Статус:</b> {foundClient.status}</p>
             </div>
         )}
-
-        {/* Добавление нового клиента (видно только если авторизован и есть права на добавление) */}
+        {/* Панель управления добавлением клиента (если авторизован) */}
         {user && canEdit && (
-            <div className="form">
+            <div className="accordion-header" onClick={() => setShowAddForm(!showAddForm)}>
+              <span style={{ cursor: "pointer", userSelect: "none" }}>
+                {showAddForm ? "▼" : "▶"} Добавить клиента
+              </span>
+            </div>
+        )}
+        {/* Добавление нового клиента (видно только если авторизован и есть права на добавление) */}
+        {user && canEdit && showAddForm && (
+            <div className="form accordion-body">
               <h3>Добавить клиента</h3>
               <input name="name" placeholder="Название" value={newClient.name} onChange={handleChange} />
               <input name="phone" placeholder="Телефон" value={newClient.phone} onChange={handleChange} />

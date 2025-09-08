@@ -57,6 +57,23 @@ h1 {
   background: #0056b3;
 }
 
+.accordion-header {
+  font-weight: bold;
+  margin: 10px 0;
+  cursor: pointer;
+  background: #f0f0f0;
+  padding: 8px;
+  border-radius: 4px;
+}
+
+.accordion-body {
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  background: #fafafa;
+}
+
 .table-container {
   max-width: 1200px;
   margin: 20px auto;

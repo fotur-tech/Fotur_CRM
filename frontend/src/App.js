@@ -398,7 +398,7 @@ function AppInner() {
         )}
 
         {/* Панель фильтров */}
-        <div style={{ marginBottom: "15px" }}>
+        <div style={{ marginBottom: "15px", marginTop: "15px" }}>
           <label>
             Сортировка по ID: {" "}
             <select value={sortOrder} onChange={(e) => setSortOrder(e.target.value)}>

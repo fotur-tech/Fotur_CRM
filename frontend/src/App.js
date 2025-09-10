@@ -455,7 +455,7 @@ function AppInner() {
                   <td>{c.niche}</td>
                   <td>{c.source}</td>
                   <td><a href={c.link}>{c.link}</a></td>
-                  <td>{c.comment}</td>
+                  <td className={"comment"}>{c.comment}</td>
                   <td>
                     <select value={c.status} onChange={(e) => handleStatusChange(c.id, e.target.value)}>
                       <option value="новый">Новый</option>
